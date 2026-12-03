@@ -48,7 +48,7 @@ def main():
     parser.add_argument(
         "--parts",
         nargs="+",
-        choices=("city", "gta", "weights"),
+        choices=("city", "city-rest", "gta", "weights"),
         default=("city", "gta", "weights"),
     )
     args = parser.parse_args()
@@ -64,6 +64,17 @@ def main():
                 "64308b029efb0593896b9c0fcfeebac9d39d1b1d44b1d0a57b164f33a2b0e760",
             ),
         ):
+            fetch(CITY + name, args.folder / name, checksum)
+    if "city-rest" in args.parts:
+        checksums = (
+            "2d26b3b2b2eaa2d6eac85dc25646476ee2176a920d28604abaed14f4d8eb5652",
+            "0ef57ca441d87d55869dd6ac0328026726062fb2b6ee7a76e0bfb0406a194628",
+            "6837e7a3592938c50b951c2feb0e29b2a06f56126a0346f472d4c4100129466e",
+            "5ba7b6a261e6664531cbed685b04f44958766d92b3046f7740b8d773f796484b",
+            "524f7bfbf5f4b8ad82222593d5e010b999138c286118755e14b0a27ca42df875",
+        )
+        for part, checksum in enumerate(checksums, 1):
+            name = f"train-{part:05d}-of-00006.parquet"
             fetch(CITY + name, args.folder / name, checksum)
     if "gta" in args.parts:
         with np.load(HERE / "gta-crop-counts.npz") as stats:

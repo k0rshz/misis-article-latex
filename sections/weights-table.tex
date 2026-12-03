@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\caption{Взвешивание исходной потери. mIoU на Cityscapes по всем 19 и пяти редким классам, \%. В каждой паре сравниваются равные и скорректированные веса.}
+\label{tab:weights}
+\begin{tabularx}{\columnwidth}{@{}Xrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{19 классов} & \multicolumn{2}{c}{5 редких}\\
+Целевой сигнал & Равные & С весами & Равные & С весами\\
+\midrule
+Только GTA5 & 21,74 & 22,22 & 0,05 & 1,91\\
+Энтропия & 18,24 & 16,50 & 0,00 & 0,10\\
+Смешивание с метками & 22,46 & 21,03 & 0,00 & 1,28\\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -7,6 +7,7 @@ import time
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from zipfile import ZipFile, ZIP_STORED, ZIP_DEFLATED
 
 import numpy as np
@@ -76,7 +77,7 @@ class RemoteDirectory(io.RawIOBase):
         return True
 
 
-def select_ids(counts):
+def select_ids(counts, size=384):
     rng = np.random.default_rng(20261203)
     selected = set(rng.choice(len(counts), 256, replace=False).tolist())
     for cls in range(19):
@@ -86,6 +87,11 @@ def select_ids(counts):
         )
     remainder = np.setdiff1d(np.arange(len(counts)), list(selected))
     selected.update(rng.choice(remainder, 384 - len(selected), replace=False).tolist())
+    if not 384 <= size <= len(counts):
+        raise ValueError("Size must be between 384 and the number of source frames")
+    if size > 384:
+        remaining = np.setdiff1d(np.arange(len(counts)), list(selected))
+        selected.update(rng.choice(remaining, size - 384, replace=False).tolist())
     return np.array(sorted(selected))
 
 
@@ -107,13 +113,20 @@ def fetch_image(args):
     if len(payload) != info.file_size or zlib.crc32(payload) != info.CRC:
         raise ValueError("ZIP checksum mismatch")
     with Image.open(io.BytesIO(payload)) as im:
-        im.convert("RGB").resize((256, 128), Image.Resampling.BILINEAR).save(dest)
+        resized = im.convert("RGB").resize((256, 128), Image.Resampling.BILINEAR)
+    with NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
+        pending = Path(tmp.name)
+    try:
+        resized.save(pending, format="PNG")
+        pending.replace(dest)
+    finally:
+        pending.unlink(missing_ok=True)
 
 
 def main(args):
     args.out.mkdir(parents=True, exist_ok=True)
     stats = np.load(args.counts)
-    indices = select_ids(stats["native"])
+    indices = select_ids(stats["native"], args.size)
     ids, parts = stats["ids"][indices], stats["part"][indices]
     lookup = np.full(256, 255, dtype=np.uint8)
     lookup[IDS] = np.arange(19)
@@ -147,4 +160,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("counts", "raw", "out"):
         p.add_argument(name, type=Path)
+    p.add_argument("--size", type=int, default=384)
     main(p.parse_args())
