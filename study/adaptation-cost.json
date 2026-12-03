@@ -1,0 +1,434 @@
+[
+  {
+    "encoder": "r34",
+    "seed": 17,
+    "mode": "source",
+    "seconds": 20.863248817040585,
+    "peak_mib": 2365,
+    "accepted": null,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 17,
+    "mode": "coral",
+    "seconds": 28.192758744989987,
+    "peak_mib": 4103,
+    "accepted": null,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 17,
+    "mode": "entropy",
+    "seconds": 29.601453662966378,
+    "peak_mib": 4248,
+    "accepted": 0.7964206402118389,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 17,
+    "mode": "consistency",
+    "seconds": 28.386351898952853,
+    "peak_mib": 4248,
+    "accepted": 0.6935807448167067,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 17,
+    "mode": "mix_source",
+    "seconds": 29.20341495599132,
+    "peak_mib": 4248,
+    "accepted": 0.3557603982778696,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 17,
+    "mode": "classmix",
+    "seconds": 29.303201019007247,
+    "peak_mib": 4111,
+    "accepted": 0.6505612299992488,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 29,
+    "mode": "source",
+    "seconds": 21.39506623899797,
+    "peak_mib": 2399,
+    "accepted": null,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 29,
+    "mode": "coral",
+    "seconds": 28.04092566401232,
+    "peak_mib": 4105,
+    "accepted": null,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 29,
+    "mode": "entropy",
+    "seconds": 28.586147410038393,
+    "peak_mib": 4248,
+    "accepted": 0.7649236238919772,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 29,
+    "mode": "consistency",
+    "seconds": 28.436594726052135,
+    "peak_mib": 4248,
+    "accepted": 0.6766357421875,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 29,
+    "mode": "mix_source",
+    "seconds": 29.202448605035897,
+    "peak_mib": 4248,
+    "accepted": 0.35021629333496096,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 29,
+    "mode": "classmix",
+    "seconds": 29.094405858020764,
+    "peak_mib": 4111,
+    "accepted": 0.6152852571927584,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 43,
+    "mode": "source",
+    "seconds": 20.949211871018633,
+    "peak_mib": 2400,
+    "accepted": null,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 43,
+    "mode": "coral",
+    "seconds": 26.79561895999359,
+    "peak_mib": 4105,
+    "accepted": null,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 43,
+    "mode": "entropy",
+    "seconds": 29.068655641982332,
+    "peak_mib": 4248,
+    "accepted": 0.8006955073429988,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 43,
+    "mode": "consistency",
+    "seconds": 29.330251752049662,
+    "peak_mib": 4248,
+    "accepted": 0.6897643456092247,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 43,
+    "mode": "mix_source",
+    "seconds": 28.905090040003415,
+    "peak_mib": 4248,
+    "accepted": 0.38803602365347056,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r34",
+    "seed": 43,
+    "mode": "classmix",
+    "seconds": 28.510825705016032,
+    "peak_mib": 4111,
+    "accepted": 0.6191201430100661,
+    "parameters": 8318403
+  },
+  {
+    "encoder": "r50",
+    "seed": 17,
+    "mode": "source",
+    "seconds": 26.022289333981462,
+    "peak_mib": 4623,
+    "accepted": null,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 17,
+    "mode": "coral",
+    "seconds": 34.898461393022444,
+    "peak_mib": 6845,
+    "accepted": null,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 17,
+    "mode": "entropy",
+    "seconds": 40.64586230897112,
+    "peak_mib": 7023,
+    "accepted": 0.8048954890324519,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 17,
+    "mode": "consistency",
+    "seconds": 40.35586203698767,
+    "peak_mib": 7023,
+    "accepted": 0.7285736083984375,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 17,
+    "mode": "mix_source",
+    "seconds": 40.9261821389664,
+    "peak_mib": 7023,
+    "accepted": 0.36047662588266227,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 17,
+    "mode": "classmix",
+    "seconds": 40.82119115703972,
+    "peak_mib": 7023,
+    "accepted": 0.6356573838454026,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 29,
+    "mode": "source",
+    "seconds": 25.69768738996936,
+    "peak_mib": 7023,
+    "accepted": null,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 29,
+    "mode": "coral",
+    "seconds": 35.45790928299539,
+    "peak_mib": 7023,
+    "accepted": null,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 29,
+    "mode": "entropy",
+    "seconds": 40.806750924966764,
+    "peak_mib": 7032,
+    "accepted": 0.8172659653883714,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 29,
+    "mode": "consistency",
+    "seconds": 40.43557874299586,
+    "peak_mib": 7032,
+    "accepted": 0.7589542682354267,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 29,
+    "mode": "mix_source",
+    "seconds": 40.73075323499506,
+    "peak_mib": 7032,
+    "accepted": 0.38151256854717547,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 29,
+    "mode": "classmix",
+    "seconds": 40.70064369705506,
+    "peak_mib": 7032,
+    "accepted": 0.706713397686298,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 43,
+    "mode": "source",
+    "seconds": 24.27485078299651,
+    "peak_mib": 7032,
+    "accepted": null,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 43,
+    "mode": "coral",
+    "seconds": 34.53143612097483,
+    "peak_mib": 7032,
+    "accepted": null,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 43,
+    "mode": "entropy",
+    "seconds": 40.686162077006884,
+    "peak_mib": 7032,
+    "accepted": 0.8391389700082632,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 43,
+    "mode": "consistency",
+    "seconds": 40.42990077001741,
+    "peak_mib": 7032,
+    "accepted": 0.7837439316969651,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 43,
+    "mode": "mix_source",
+    "seconds": 40.68366534000961,
+    "peak_mib": 7032,
+    "accepted": 0.39274969834547774,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 43,
+    "mode": "classmix",
+    "seconds": 40.68226507405052,
+    "peak_mib": 7032,
+    "accepted": 0.7270404522235577,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 61,
+    "mode": "source",
+    "seconds": 25.716968772001565,
+    "peak_mib": 7032,
+    "accepted": null,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 61,
+    "mode": "coral",
+    "seconds": 34.58754863997456,
+    "peak_mib": 7032,
+    "accepted": null,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 61,
+    "mode": "entropy",
+    "seconds": 40.70034099003533,
+    "peak_mib": 7032,
+    "accepted": 0.8289671677809495,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 61,
+    "mode": "consistency",
+    "seconds": 40.35519440600183,
+    "peak_mib": 7032,
+    "accepted": 0.7680609482985277,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 61,
+    "mode": "mix_source",
+    "seconds": 40.678812204976566,
+    "peak_mib": 7032,
+    "accepted": 0.3956900376539964,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 61,
+    "mode": "classmix",
+    "seconds": 40.529969910974614,
+    "peak_mib": 7032,
+    "accepted": 0.7340143057016226,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 83,
+    "mode": "source",
+    "seconds": 25.84814231301425,
+    "peak_mib": 7032,
+    "accepted": null,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 83,
+    "mode": "coral",
+    "seconds": 34.66081244999077,
+    "peak_mib": 7032,
+    "accepted": null,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 83,
+    "mode": "entropy",
+    "seconds": 40.71531005296856,
+    "peak_mib": 7032,
+    "accepted": 0.8270942101111779,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 83,
+    "mode": "consistency",
+    "seconds": 40.3227192540071,
+    "peak_mib": 7032,
+    "accepted": 0.7403593210073618,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 83,
+    "mode": "mix_source",
+    "seconds": 40.673076861014124,
+    "peak_mib": 7032,
+    "accepted": 0.4000443091759315,
+    "parameters": 23860467
+  },
+  {
+    "encoder": "r50",
+    "seed": 83,
+    "mode": "classmix",
+    "seconds": 41.12625561002642,
+    "peak_mib": 7032,
+    "accepted": 0.6937860342172476,
+    "parameters": 23860467
+  }
+]

@@ -11,22 +11,44 @@ import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F
-from torchvision.models import resnet34
+from torchvision.models import resnet34, resnet50
 
 K = 19
 BATCH = 8
 WARM = 800
 FOLLOW = 520
-MODES = ("source", "entropy", "consistency", "mix_source", "classmix", "classmix496")
+MODES = (
+    "source",
+    "entropy",
+    "consistency",
+    "mix_source",
+    "classmix",
+    "classmix496",
+    "mix_half_global",
+    "mix_half_class",
+    "coral",
+)
 SEEDS = (17, 29, 43)
 
 
 class Segmenter(nn.Module):
-    """ImageNet backbone through layer3 plus a multiscale stride-four decoder."""
+    """ImageNet residual encoder with a multiscale stride-four decoder."""
 
-    def __init__(self, weights=None):
+    def __init__(self, weights=None, encoder="r34"):
         super().__init__()
-        backbone = resnet34(weights=None)
+        if encoder == "r50":
+            backbone = resnet50(weights=None)
+            stages = [
+                backbone.layer1,
+                backbone.layer2,
+                backbone.layer3,
+                backbone.layer4,
+            ]
+            channels = (256, 512, 1024, 2048)
+        else:
+            backbone = resnet34(weights=None)
+            stages = [backbone.layer1, backbone.layer2, backbone.layer3]
+            channels = (64, 128, 256)
         if weights:
             backbone.load_state_dict(
                 torch.load(weights, map_location="cpu", weights_only=True)
@@ -34,10 +56,10 @@ class Segmenter(nn.Module):
         self.stem = nn.Sequential(
             backbone.conv1, backbone.bn1, backbone.relu, backbone.maxpool
         )
-        self.stages = nn.ModuleList([backbone.layer1, backbone.layer2, backbone.layer3])
-        self.projections = nn.ModuleList(nn.Conv2d(c, 48, 1) for c in (64, 128, 256))
+        self.stages = nn.ModuleList(stages)
+        self.projections = nn.ModuleList(nn.Conv2d(c, 48, 1) for c in channels)
         self.head = nn.Sequential(
-            nn.Conv2d(144, 96, 3, padding=1, bias=False),
+            nn.Conv2d(48 * len(channels), 96, 3, padding=1, bias=False),
             nn.GroupNorm(12, 96),
             nn.ReLU(),
             nn.Conv2d(96, K, 1),
@@ -49,7 +71,7 @@ class Segmenter(nn.Module):
             "sd", torch.tensor([0.229, 0.224, 0.225])[None, :, None, None]
         )
 
-    def forward(self, rgb):
+    def forward(self, rgb, with_features=False):
         x = self.stem((rgb - self.mean) / self.sd)
         maps = []
         for stage, project in zip(self.stages, self.projections):
@@ -60,8 +82,11 @@ class Segmenter(nn.Module):
                     level, maps[0].shape[-2:], mode="bilinear", align_corners=False
                 )
             maps.append(level)
-        out = self.head(torch.cat(maps, 1))
-        return F.interpolate(out, rgb.shape[-2:], mode="bilinear", align_corners=False)
+        fused = torch.cat(maps, 1)
+        out = F.interpolate(
+            self.head(fused), rgb.shape[-2:], mode="bilinear", align_corners=False
+        )
+        return (out, fused) if with_features else out
 
 
 def configure():
@@ -87,6 +112,39 @@ def loss_map(logits, labels):
     return loss.sum() / (labels != 255).sum().clamp(min=1)
 
 
+def covariance(features):
+    positions = (
+        features[:, :, ::4, ::4].permute(0, 2, 3, 1).reshape(-1, features.shape[1])
+    )
+    centered = positions - positions.mean(0)
+    return centered.T @ centered / (len(centered) - 1)
+
+
+def select_half(confidence, labels, eligible, by_class):
+    """Keep exactly floor(n/2) exposed target pixels; break score ties by position."""
+    flat_ids = eligible.flatten().nonzero().flatten()
+    order = confidence.flatten()[flat_ids].argsort(descending=True, stable=True)
+    ranked = flat_ids[order]
+    budget = len(ranked) // 2
+    if by_class:
+        classes = labels.flatten()[ranked]
+        grouped = classes.argsort(stable=True)
+        counts = torch.bincount(classes, minlength=K)
+        quota = counts // 2
+        # The odd-sized groups have identical fractional remainders.
+        odd = counts.remainder(2)
+        quota += odd * (odd.cumsum(0) <= budget - quota.sum())
+        starts = counts.cumsum(0) - counts
+        c = classes[grouped]
+        positions = torch.arange(len(c), device=c.device) - starts[c]
+        chosen = ranked[grouped[positions < quota[c]]]
+    else:
+        chosen = ranked[:budget]
+    mask = torch.zeros_like(eligible).flatten()
+    mask[chosen] = True
+    return mask.reshape_as(eligible)
+
+
 def save_weights(model, path):
     ptr = path.with_suffix(".tmp")
     torch.save(model.state_dict(), ptr)
@@ -105,6 +163,7 @@ def optimize(
     example=None,
     source_weights=None,
     upsample_inputs=False,
+    quota_tally=None,
 ):
     model.train()
     # Fixed BN running moments remove an implicit adaptation from target batches.
@@ -112,13 +171,17 @@ def optimize(
         if isinstance(layer, nn.BatchNorm2d):
             layer.eval()
     teacher = (
-        copy.deepcopy(model).eval().requires_grad_(False) if mode != "source" else None
+        copy.deepcopy(model).eval().requires_grad_(False)
+        if mode not in ("source", "coral")
+        else None
     )
     r = np.random.default_rng(seed + (0 if warm else 10000))
     source_order = schedule(r, len(sx), steps)
     target_rng = np.random.default_rng(seed + 15243)
     target_size = 496 if mode == "classmix496" else len(tx)
-    target_order = schedule(target_rng, target_size, steps) if teacher else None
+    target_order = (
+        schedule(target_rng, target_size, steps) if mode != "source" else None
+    )
     source_aug = r.uniform(size=(steps, 3))
     target_aug = target_rng.uniform(size=(steps, 2))
     class_rng = np.random.default_rng(seed + 27432)
@@ -131,6 +194,7 @@ def optimize(
     optimizer = torch.optim.AdamW(
         [{"params": slow, "lr": lr}, {"params": fast, "lr": 4 * lr}], weight_decay=0.01
     )
+    fixed_half = mode in ("mix_half_global", "mix_half_class")
     coverage_sum = torch.zeros((), device="cuda")
     for step, indices in enumerate(source_order):
         ix = torch.as_tensor(indices, device="cuda")
@@ -146,7 +210,10 @@ def optimize(
         x = (
             (x - 0.5) * (0.8 + 0.4 * contrast) + 0.5 + 0.15 * (brightness - 0.5)
         ).clamp(0, 1)
-        source_scores = model(x)
+        if mode == "coral":
+            source_scores, source_features = model(x, with_features=True)
+        else:
+            source_scores = model(x)
         loss = (
             loss_map(source_scores, y)
             if source_weights is None
@@ -154,6 +221,17 @@ def optimize(
                 source_scores, y, weight=source_weights, ignore_index=255
             )
         )
+        if mode == "coral":
+            idx = torch.as_tensor(target_order[step], device="cuda")
+            weak = tx[idx].permute(0, 3, 1, 2).float() / 255
+            _, target_features = model(weak, with_features=True)
+            loss += (
+                10.0
+                * (covariance(source_features) - covariance(target_features))
+                .square()
+                .mean()
+                / 4
+            )
         if teacher is not None:
             idx = torch.as_tensor(target_order[step], device="cuda")
             weak = tx[idx].permute(0, 3, 1, 2).float() / 255
@@ -164,8 +242,10 @@ def optimize(
             with torch.no_grad():
                 confidence, target_y = teacher(weak).softmax(1).max(1)
                 accepted = confidence >= 0.90
-                coverage_sum += accepted.float().mean()
-                target_y = torch.where(accepted, target_y, 255).flip([-1])
+                if not fixed_half:
+                    coverage_sum += accepted.float().mean()
+                    target_y = torch.where(accepted, target_y, 255)
+                target_y = target_y.flip([-1])
             strong = weak.flip([-1])
             contrast, brightness = target_aug[step]
             strong = (
@@ -191,6 +271,23 @@ def optimize(
                 )
                 take = present & (order < (present.sum(1, keepdim=True) + 1) // 2)
                 pasted = F.pad(take, (0, 1)).gather(1, index.flatten(1)).reshape_as(y)
+                if fixed_half:
+                    eligible = ~pasted
+                    selected = select_half(
+                        confidence.flip([-1]),
+                        target_y,
+                        eligible,
+                        mode == "mix_half_class",
+                    )
+                    coverage_sum += selected.sum() / eligible.sum().clamp(min=1)
+                    if quota_tally is not None:
+                        quota_tally[0] += torch.bincount(
+                            target_y[eligible], minlength=K
+                        )
+                        quota_tally[1] += torch.bincount(
+                            target_y[selected], minlength=K
+                        )
+                    target_y = torch.where(selected, target_y, 255)
                 background = strong
                 strong = torch.where(pasted[:, None], x, background)
                 if mode == "mix_source":
@@ -253,6 +350,7 @@ def main():
         action="store_true",
         help="Use 256-wide RGB enlarged to the 512-wide source annotation grid.",
     )
+    parser.add_argument("--encoder", choices=("r34", "r50"), default="r34")
     args = parser.parse_args()
     configure()
     work = args.work
@@ -269,6 +367,8 @@ def main():
             "The interpolation control requires 256-wide RGB and 512-wide masks."
         )
     prefix = "weighted_" if args.weight_source else ""
+    if args.encoder == "r50":
+        prefix = "r50_" + prefix
     source_weights = None
     if args.weight_source:
         frequencies = torch.bincount(y[y < K].long(), minlength=K).double()
@@ -282,7 +382,12 @@ def main():
     print(torch.cuda.get_device_name(0), torch.__version__, flush=True)
     for seed in args.seeds:
         torch.manual_seed(seed)
-        model = Segmenter(work / "resnet34-b627a593.pth").cuda()
+        weight_file = (
+            "resnet50-11ad3fa6.pth"
+            if args.encoder == "r50"
+            else "resnet34-b627a593.pth"
+        )
+        model = Segmenter(work / weight_file, args.encoder).cuda()
         warm = output / f"s{args.size}-{seed}-{prefix}warm.pth"
         if not warm.exists():
             started = perf_counter()
@@ -311,9 +416,14 @@ def main():
             student = copy.deepcopy(model)
             started = perf_counter()
             example = (
-                work / "mixed-example.npz"
+                work / (prefix + "mixed-example.npz")
                 if not args.weight_source
                 and (args.size, seed, mode) == (1792, 17, "classmix")
+                else None
+            )
+            quota_tally = (
+                torch.zeros(2, K, dtype=torch.int64, device="cuda")
+                if mode in ("mix_half_global", "mix_half_class")
                 else None
             )
             coverage = optimize(
@@ -328,6 +438,7 @@ def main():
                 example,
                 source_weights,
                 args.upsample_inputs,
+                quota_tally,
             )
             seconds = perf_counter() - started
             save_weights(student, path)
@@ -344,6 +455,10 @@ def main():
                     p.numel() for p in student.parameters() if p.requires_grad
                 ),
             )
+            if quota_tally is not None:
+                metrics["exposed_by_prediction"], metrics["selected_by_prediction"] = (
+                    quota_tally.tolist()
+                )
             path.with_suffix(".json").write_text(json.dumps(metrics), encoding="utf-8")
             print(path.name, metrics, flush=True)
             del student
