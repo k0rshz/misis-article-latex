@@ -123,6 +123,11 @@ def quota_report(folder, root):
         "class quotas minus global half", diff.round(3), diff.mean(), diff.std(ddof=1)
     )
     print(
+        "Contributions to the overall mIoU change (pp): rare classes, sidewalk",
+        (vector(b, "rare_iou") - vector(a, "rare_iou")).mean() * len(rare) / len(NAMES),
+        (vector(b, "sidewalk") - vector(a, "sidewalk")).mean() / len(NAMES),
+    )
+    print(
         "quota groups",
         [
             (
@@ -278,7 +283,7 @@ def run(folder, root):
     lines = [
         r"\begin{table*}[t]",
         r"\centering\small\setlength{\tabcolsep}{4pt}",
-        r"\caption{Результаты при фиксированном входе $512\times256$. Средний mIoU, \%. В столбцах $\Delta$ показана средняя парная разность с обучением только на GTA5 при той же архитектуре, в п.~п. Разности получены до округления. SD --- выборочное стандартное отклонение разностей.}",
+        r"\caption{Средний mIoU (\%) на проверочных кадрах GTA5 и Cityscapes. В столбцах $\Delta$ указана средняя парная разность с обучением только на GTA5 для той же сети (п.~п.). Для ResNet-50 отдельно приведены стандартное отклонение разностей (SD, п.~п.) и число пар с улучшением. Разности рассчитаны до округления.}",
         r"\label{tab:adaptmain}",
         r"\begin{tabularx}{\textwidth}{@{}Xrrrrrrr@{}}",
         r"\toprule",
@@ -350,11 +355,18 @@ def run(folder, root):
     fig.supxlabel("Разность с исходной моделью, п. п. IoU", fontsize=10)
     fig.tight_layout(rect=(0, 0.025, 1, 0.94))
     fig.savefig(root / "figures/adaptation-classes.png", dpi=250, bbox_inches="tight")
+    with plt.rc_context({"pdf.fonttype": 42}):
+        fig.savefig(
+            root / "figures/adaptation-classes.pdf",
+            bbox_inches="tight",
+            metadata={"CreationDate": None, "ModDate": None},
+        )
     plt.close(fig)
     for enc in SEEDS:
         for mode, base in [(mode, "source") for mode in MODES] + [
             ("classmix", "mix_source"),
             ("classmix", "consistency"),
+            ("coral", "classmix"),
         ]:
             delta = vals(rows, enc, mode, "city") - vals(rows, enc, base, "city")
             print(enc, mode, base, np.round(delta, 3), delta.mean(), delta.std(ddof=1))

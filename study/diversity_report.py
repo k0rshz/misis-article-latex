@@ -265,9 +265,21 @@ def plot_cities(runs, path):
             (("krefeld", "Крефельд"), ("weimar", "Веймар"), ("stuttgart", "Штутгарт")),
         ),
     )
-    fig, ax = plt.subplots(figsize=(5.0, 2.95))
+    fig, ax = plt.subplots(figsize=(4.50, 3.12))
     ticks, labels = [], []
     for block, (protocol, cities) in enumerate(groups):
+        heading = "Стандартная валидация" if block == 0 else "Города вне адаптации"
+        top = 7 - 4.2 * block
+        ax.text(
+            0,
+            top + 0.62,
+            heading,
+            transform=ax.get_yaxis_transform(),
+            fontsize=8.5,
+            fontweight="bold",
+            color="#354048",
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.0},
+        )
         for j, (city, russian) in enumerate(cities):
             rows = [
                 r for r in runs if r["protocol"] == protocol and r["region"] == city
@@ -279,7 +291,7 @@ def plot_cities(runs, path):
                     for s in SEEDS
                 ]
             )
-            pos = 6 - j - 3.6 * block
+            pos = top - j
             ticks.append(pos)
             labels.append(f"{russian} ({rows[0]['scenes']})")
             ax.plot(
@@ -297,16 +309,33 @@ def plot_cities(runs, path):
                 zorder=2,
             )
             ax.scatter(effects.mean(), pos, marker="D", s=27, color="#12645f", zorder=3)
-    ax.axhline(3.2, color="#c8ced0", lw=0.8)
+            mean_label = f"{effects.mean():+.2f}".replace(".", ",").replace("-", "−")
+            ax.text(
+                1.02,
+                pos,
+                mean_label,
+                transform=ax.get_yaxis_transform(),
+                va="center",
+                fontsize=8.5,
+                color="#175a57",
+            )
+    ax.text(1.02, 7.62, "Среднее", transform=ax.get_yaxis_transform(), fontsize=8)
+    ax.set_ylim(0.15, 8.15)
     ax.axvline(0, color="#354048", lw=0.95)
     ax.grid(axis="x", alpha=0.2)
+    ax.set_xticks([-2.5, 0, 2.5, 5, 7.5], ["−2,5", "0", "2,5", "5", "7,5"])
     ax.set_yticks(ticks, labels, fontsize=9)
     ax.set_xlabel("Поклассовый отбор минус общий, п. п. mIoU", fontsize=9)
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.tick_params(length=0)
-    ax.margins(y=0.10)
     fig.tight_layout()
     fig.savefig(path, dpi=240, bbox_inches="tight")
+    with plt.rc_context({"pdf.fonttype": 42}):
+        fig.savefig(
+            path.with_suffix(".pdf"),
+            bbox_inches="tight",
+            metadata={"CreationDate": None, "ModDate": None},
+        )
     plt.close(fig)
 
 
@@ -322,18 +351,18 @@ def make_table(data, sections):
     table = [
         r"\begin{table*}[t]",
         r"\centering\small\setlength{\tabcolsep}{4pt}",
-        r"\caption{Проверка состава и размера выборки. Средний mIoU по пяти запускам ResNet-50, \%. В последних двух столбцах показано изменение при поклассовом отборе относительно только GTA5 и общего отбора, п.~п.}",
+        r"\caption{Проверка состава и размера выборки. Средний mIoU по пяти запускам ResNet-50, \%. Последние два столбца показывают, сколько п.~п. даёт поклассовый отбор относительно указанной базы. Прочерк означает, что вариант не запускался.}",
         r"\label{tab:sample}",
         r"\begin{tabularx}{\textwidth}{@{}Xrrrrrr@{}}",
         r"\toprule",
-        r"Источник и проверка & Только GTA5 & CORAL & Общий & Поклассовый & К базе & К общему\\",
+        r"Источник и проверка & Только GTA5 & CORAL & Общий & Поклассовый & К GTA5 & К общему\\",
         r"\midrule",
     ]
     labels = {
         "original": r"A, 1\,792, Cityscapes val",
         "independent": r"B, 1\,792, Cityscapes val",
         "expanded": r"A+B, 3\,584, Cityscapes val",
-        "geography": r"A, 1\,792, три отложенных города",
+        "geography": r"A, 1\,792, новые города ($n=437$)",
     }
     for protocol in PROTOCOLS:
         label = labels[protocol]
