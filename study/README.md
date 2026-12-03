@@ -20,7 +20,44 @@ python study/paired_adaptation.py "$D" "$W/review" --quota
 python study/adaptation_domains.py "$D" "$W/review/adaptation-domains.png"
 ```
 
-[Матрицы ошибок каждого кадра](adaptation-counts.npz) · [Счётчики дополнительного контроля](quota-counts.npz) · [Число выбранных пикселей по классам](quota-cost.json) · [Измерения времени](adaptation-cost.json) · [Поклассовые оценки](adaptation-classes.csv) · [Результаты по городам](adaptation-cities.csv) · [Диагностика начального учителя](adaptation-confidence.csv) · [Исправления и новые ошибки](adaptation-transitions.csv). В NPZ ключ задаёт архитектуру, инициализацию, метод и проверочную часть. Размерности — кадр, зона (внутренняя область и граница), истинный и предсказанный класс. Для уверенных пикселей исходного учителя сохранены суммарные матрицы по зонам. Суффикс `_transitions` описывает парное сравнение ResNet-50 до и после смешивания для каждого кадра, зоны и истинного класса. Последнее измерение содержит четыре счётчика в порядке «обе модели правы», «ошибка исправлена», «появилась ошибка», «обе ошиблись». Сырые фотографии и обученные веса в Git не загружаются. Все числа основной статьи можно пересчитать из опубликованных счётчиков командой `python study/adaptation_report.py study .` из корня репозитория.
+[Матрицы ошибок каждого кадра](adaptation-counts.npz) · [Счётчики дополнительного контроля](quota-counts.npz) · [Число выбранных пикселей по классам](quota-cost.json) · [Измерения времени](adaptation-cost.json) · [Поклассовые оценки](adaptation-classes.csv) · [Результаты по городам](adaptation-cities.csv) · [Диагностика начального учителя](adaptation-confidence.csv) · [Исправления и новые ошибки](adaptation-transitions.csv). В NPZ ключ задаёт архитектуру, инициализацию, метод и проверочную часть. Размерности — кадр, зона (внутренняя область и граница), истинный и предсказанный класс. Для уверенных пикселей исходного учителя сохранены суммарные матрицы по зонам. Суффикс `_transitions` описывает парное сравнение ResNet-50 до и после смешивания для каждого кадра, зоны и истинного класса. Последнее измерение содержит четыре счётчика в порядке «обе модели правы», «ошибка исправлена», «появилась ошибка», «обе ошиблись». Сырые фотографии и обученные веса в Git не загружаются. Результаты основной серии с 1 792 исходными кадрами можно пересчитать из опубликованных счётчиков командой `python study/adaptation_report.py study .` из корня репозитория.
+
+## Состав обучающей выборки и проверка на новых городах
+
+Набор A содержит 1 792 исходных кадра. Для независимого по идентификаторам набора B случайно выбраны ещё 1 792 сцены из десяти архивов GTA5 пропорционально остатку в каждом. Наборы A, B и 256 отложенных сцен попарно не пересекаются. Состав B задан в [списке по архивам](gta-extension.json). Функция `choose` в [коде загрузки](extend_source.py) воспроизводит отбор из счётчиков всех масок и списков A и отложенных сцен с фиксированным начальным состоянием генератора 20261205. Сравнение на A+B использует те же 800 и 520 обновлений, что и на A и B. Сохраняются разрешение, веса ImageNet и пять инициализаций. CORAL повторён для A+B.
+
+В географическом контроле только набор A служит источником. Из официальной **обучающей** части Cityscapes выведены целиком Крефельд, Веймар и Штутгарт. Сеть и учитель не видят их фотографии во время этого обучения. Из исходных 18 городов остаются 15 для адаптации (2 538 кадров), ещё три служат проверкой (437 кадров). Они выбраны по числу доступных кадров перед оценкой. [Список контрольных фотографий](city-held.txt). Базовая модель и общая исходная точка учителя для каждого запуска взяты из обучения только на GTA5 A.
+
+Для повторения нужны подготовленная папка `$W/scale512`, архивы разметки GTA5 в `$W` и исходный `gtFine_trainvaltest.zip` в `$W/scale512`. Следующие команды выполняются из корня репозитория в том же GPU-окружении. Папка `E` выделяется для этой серии. Большие файлы Cityscapes повторно используются через ссылки. Загрузчик обращается только к выбранным записям архивов GTA5 и сразу уменьшает RGB на вычислительном узле.
+
+```bash
+D="$W/scale512"
+E="$W/diversity"
+mkdir -p "$E" "$E/independent" "$E/geo/models"
+python study/extend_source.py "$W" study/gta-extension.json "$E"
+python study/extend_source.py "$E" study/gta-extension.json "$E/independent" --independent
+python study/city_holdout.py "$D" "$E/geo"
+for folder in "$E" "$E/independent"; do
+    for name in target-train.npz target-val.npz source-val.npz resnet50-11ad3fa6.pth; do
+        ln -sfn "$D/$name" "$folder/$name"
+    done
+done
+for name in source1792.npz resnet50-11ad3fa6.pth; do ln -sfn "$D/$name" "$E/geo/$name"; done
+for seed in 17 29 43 61 83; do
+    for mode in warm source; do
+        name="s1792-$seed-r50_$mode.pth"
+        ln -sfn "$D/models/$name" "$E/geo/models/$name"
+    done
+done
+python study/train_scenes.py "$E" --size 3584 --encoder r50 --seeds 17 29 43 61 83 --modes source coral mix_half_global mix_half_class
+python study/train_scenes.py "$E/independent" --size 1792 --encoder r50 --seeds 17 29 43 61 83 --modes source mix_half_global mix_half_class
+python study/train_scenes.py "$E/geo" --size 1792 --target-size 2538 --encoder r50 --seeds 17 29 43 61 83 --modes mix_half_global mix_half_class
+python study/diversity_eval.py "$E" "$E/expanded-counts.npz" expanded
+python study/diversity_eval.py "$E/independent" "$E/independent-counts.npz" independent
+python study/diversity_eval.py "$E/geo" "$E/geography-counts.npz" geography
+```
+
+[Результаты всех запусков](diversity-runs.csv) · [Средние и парные разности](diversity-summary.csv) · [Охват классов GTA5](source-coverage.csv) · [Расстояния для 1 000 случайных подвыборок каждого размера](source-random-reference.csv) · [Частоты классов в проверочных городах](city-coverage.csv). В таблице GTA5 строки с суффиксом `_512` рассчитаны после уменьшения изображений, остальные относятся к исходным маскам. Общий mIoU рассчитывается по накопленным матрицам целой группы кадров. В разрезе городов используются классы с истинными пикселями в группе. Строки `without_` показывают оценку при исключении всех кадров одного города. В каждом сравнении обе модели оцениваются на одних и тех же кадрах и классах. Для пересчёта по опубликованным покадровым матрицам из корня репозитория выполните `python study/diversity_report.py study sections`.
 
 ## Ранние эксперименты
 

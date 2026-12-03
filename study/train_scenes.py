@@ -337,7 +337,8 @@ def optimize(
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("work", type=Path)
-    parser.add_argument("--size", choices=(384, 1792), type=int, required=True)
+    parser.add_argument("--size", choices=(384, 1792, 3584), type=int, required=True)
+    parser.add_argument("--target-size", type=int, default=2975)
     parser.add_argument("--seeds", type=int, nargs="+", default=SEEDS)
     parser.add_argument("--modes", choices=MODES, nargs="+", default=MODES)
     parser.add_argument(
@@ -359,7 +360,7 @@ def main():
         y = torch.from_numpy(source["y"]).cuda()
     with np.load(work / "target-train.npz") as target:
         tx = torch.from_numpy(target["x"]).cuda()
-    assert len(x) == args.size and len(tx) == 2975
+    assert len(x) == args.size and len(tx) == args.target_size
     if args.upsample_inputs and not (
         x.shape[1:3] == tx.shape[1:3] == (128, 256) and y.shape[1:3] == (256, 512)
     ):
