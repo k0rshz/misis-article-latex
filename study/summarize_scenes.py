@@ -131,13 +131,13 @@ def article_table(rows):
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Сквозное обучение. Средний mIoU трёх инициализаций на отложенных сценах каждого домена, \%. Изменение на Cityscapes рассчитано относительно обучения только на GTA5 при том же объёме источника.}",
+        r"\caption{Сквозное обучение. Средний mIoU трёх инициализаций на отложенных сценах каждого домена, \%. Изменение на Cityscapes рассчитано относительно обучения только на GTA5 при том же объёме источника. В двух правых столбцах показаны средняя парная разность и её выборочное стандартное отклонение (SD), в процентных пунктах.}",
         r"\label{tab:gpu}",
         r"\small",
-        r"\setlength{\tabcolsep}{6pt}",
-        r"\begin{tabularx}{\textwidth}{@{}rXrrrr@{}}",
+        r"\setlength{\tabcolsep}{4pt}",
+        r"\begin{tabularx}{\textwidth}{@{}rXrrrrr@{}}",
         r"\toprule",
-        r"GTA5, кадров & Вариант обучения & Фото для адаптации & mIoU GTA5 & mIoU Cityscapes & $\Delta$, п.~п.\\",
+        r"GTA5, кадров & Вариант обучения & Фото & GTA5, \% & Cityscapes, \% & Средняя $\Delta$ & SD\\",
         r"\midrule",
     ]
     for i in [0, 1, 2, 7, 3, 4, 6, 5]:
@@ -147,18 +147,12 @@ def article_table(rows):
         amount = {"source": "0", "classmix496": "496"}.get(mode, r"2\,975")
         n = r"1\,792" if size == 1792 else "384"
         effect = (
-            "---"
-            if mode == "source"
-            else (
-                ("$+" if gain >= 0 else "$-")
-                + ru(abs(gain)).replace(",", "{,}")
-                + r"\pm"
-                + ru(sd).replace(",", "{,}")
-                + "$"
-            )
+            "---" if mode == "source" else ("+" if gain >= 0 else "$-$") + ru(abs(gain))
         )
+        spread = "---" if mode == "source" else ru(sd)
         lines.append(
-            " & ".join((n, labels[mode], amount, ru(gta), ru(city), effect)) + r"\\"
+            " & ".join((n, labels[mode], amount, ru(gta), ru(city), effect, spread))
+            + r"\\"
         )
     lines += [r"\bottomrule", r"\end{tabularx}", r"\end{table*}"]
     (HERE.parent / "sections" / "gpu-table.tex").write_text(

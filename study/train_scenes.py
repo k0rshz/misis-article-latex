@@ -94,7 +94,17 @@ def save_weights(model, path):
 
 
 def optimize(
-    model, sx, sy, tx, mode, seed, steps, warm, example=None, source_weights=None
+    model,
+    sx,
+    sy,
+    tx,
+    mode,
+    seed,
+    steps,
+    warm,
+    example=None,
+    source_weights=None,
+    upsample_inputs=False,
 ):
     model.train()
     # Fixed BN running moments remove an implicit adaptation from target batches.
@@ -126,6 +136,10 @@ def optimize(
         ix = torch.as_tensor(indices, device="cuda")
         x = sx[ix].permute(0, 3, 1, 2).float() / 255
         y = sy[ix].long()
+        if upsample_inputs:
+            x = F.interpolate(
+                x, size=y.shape[-2:], mode="bilinear", align_corners=False
+            )
         flip, contrast, brightness = source_aug[step]
         if flip > 0.5:
             x, y = x.flip([-1]), y.flip([-1])
@@ -143,6 +157,10 @@ def optimize(
         if teacher is not None:
             idx = torch.as_tensor(target_order[step], device="cuda")
             weak = tx[idx].permute(0, 3, 1, 2).float() / 255
+            if upsample_inputs:
+                weak = F.interpolate(
+                    weak, size=y.shape[-2:], mode="bilinear", align_corners=False
+                )
             with torch.no_grad():
                 confidence, target_y = teacher(weak).softmax(1).max(1)
                 accepted = confidence >= 0.90
@@ -230,6 +248,11 @@ def main():
         action="store_true",
         help="Inverse square-root class weights on the full GTA loss only.",
     )
+    parser.add_argument(
+        "--upsample-inputs",
+        action="store_true",
+        help="Use 256-wide RGB enlarged to the 512-wide source annotation grid.",
+    )
     args = parser.parse_args()
     configure()
     work = args.work
@@ -239,6 +262,12 @@ def main():
     with np.load(work / "target-train.npz") as target:
         tx = torch.from_numpy(target["x"]).cuda()
     assert len(x) == args.size and len(tx) == 2975
+    if args.upsample_inputs and not (
+        x.shape[1:3] == tx.shape[1:3] == (128, 256) and y.shape[1:3] == (256, 512)
+    ):
+        raise ValueError(
+            "The interpolation control requires 256-wide RGB and 512-wide masks."
+        )
     prefix = "weighted_" if args.weight_source else ""
     source_weights = None
     if args.weight_source:
@@ -267,6 +296,7 @@ def main():
                 WARM,
                 True,
                 source_weights=source_weights,
+                upsample_inputs=args.upsample_inputs,
             )
             save_weights(model, warm)
             print(warm.name, round(perf_counter() - started, 1), flush=True)
@@ -287,7 +317,17 @@ def main():
                 else None
             )
             coverage = optimize(
-                student, x, y, tx, mode, seed, FOLLOW, False, example, source_weights
+                student,
+                x,
+                y,
+                tx,
+                mode,
+                seed,
+                FOLLOW,
+                False,
+                example,
+                source_weights,
+                args.upsample_inputs,
             )
             seconds = perf_counter() - started
             save_weights(student, path)

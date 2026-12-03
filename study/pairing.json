@@ -1,0 +1,14 @@
+{
+  "train": {
+    "max_normalized_rmse": 0.016289057210087776,
+    "min_margin": 0.17736615240573883,
+    "reversed_channel_mae": 4.366480784696691,
+    "rgb_mae_256": 0.4508771487110469
+  },
+  "val": {
+    "max_normalized_rmse": 0.013562933541834354,
+    "min_margin": 0.10727129131555557,
+    "reversed_channel_mae": 5.0368484700520835,
+    "rgb_mae_256": 0.22402364095052088
+  }
+}

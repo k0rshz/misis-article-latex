@@ -95,7 +95,7 @@ def select_ids(counts, size=384):
     return np.array(sorted(selected))
 
 
-def fetch_image(args):
+def fetch_image(args, size=(256, 128)):
     url, info, dest = args
     if dest.exists():
         return
@@ -113,7 +113,7 @@ def fetch_image(args):
     if len(payload) != info.file_size or zlib.crc32(payload) != info.CRC:
         raise ValueError("ZIP checksum mismatch")
     with Image.open(io.BytesIO(payload)) as im:
-        resized = im.convert("RGB").resize((256, 128), Image.Resampling.BILINEAR)
+        resized = im.convert("RGB").resize(size, Image.Resampling.BILINEAR)
     with NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
         pending = Path(tmp.name)
     try:
