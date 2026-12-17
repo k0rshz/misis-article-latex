@@ -14,7 +14,7 @@ from scale_report import NAMES
 MODES = ("source", "coral", "entropy", "consistency", "mix_source", "classmix")
 LABELS = (
     "Только GTA5",
-    "CORAL",
+    "Согласование ковариаций",
     "Энтропия",
     "Псевдометки без смешивания",
     "Смешивание, только вставка",
@@ -93,11 +93,11 @@ def quota_report(folder, root):
     for field in ("exposed", "selected"):
         assert np.array_equal(vector(a, field), vector(b, field))
     lines = [
-        r"\begin{table}[htbp]",
+        r"\begin{table}[!ht]",
         r"\centering\small\setlength{\tabcolsep}{3pt}",
         r"\caption{Два правила отбора половины доступного фона. Средний mIoU и средний IoU пяти редких классов в процентах. Последний столбец показывает число редких псевдометок на миллион принятых.}",
         r"\label{tab:quota}",
-        r"\begin{tabularx}{\columnwidth}{@{}Xrrr@{}}",
+        r"\begin{tabular}{@{}lrrr@{}}",
         r"\toprule",
         r"Отбор & mIoU & IoU редких & Редких на 1 млн\\",
         r"\midrule",
@@ -114,7 +114,7 @@ def quota_report(folder, root):
             )
             + r"\\"
         )
-    lines.extend([r"\bottomrule", r"\end{tabularx}", r"\end{table}"])
+    lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table}"])
     (root / "sections/quota-table.tex").write_text(
         "\n".join(lines) + "\n", encoding="utf-8"
     )
@@ -280,16 +280,51 @@ def run(folder, root):
         assert [r["seed"] for r in sel] == list(SEEDS[enc])
         return np.array([r[col] for r in sel])
 
+    zones = [
+        r"\begin{table}[!ht]",
+        r"\centering\small\setlength{\tabcolsep}{4pt}",
+        r"\caption{Оценка на 500 фотографиях Cityscapes, \%. Первые две строки характеризуют начального учителя при пороге 0,90. Далее приведён mIoU моделей после обучения и доли изменений при смешивании относительно базы. Все значения усреднены по пяти запускам ResNet-50.}",
+        r"\label{tab:zones}",
+        r"\begin{tabular}{@{}lrr@{}}",
+        r"\toprule",
+        r"Показатель & Граница & Внутри\\",
+        r"\midrule",
+    ]
+    for label, records, metric, mode in [
+        ("Доля принятых пикселей", pseudo, "coverage", None),
+        ("Верных среди принятых", pseudo, "precision", None),
+        ("Только GTA5", rows, None, "source"),
+        ("Согласование ковариаций", rows, None, "coral"),
+        ("Смешивание с метками", rows, None, "classmix"),
+        ("Исправлено пикселей", changes, "corrected_pct", None),
+        ("Новых ошибок", changes, "newly_wrong_pct", None),
+    ]:
+        if label in ("Только GTA5", "Исправлено пикселей"):
+            zones.append(r"\midrule")
+        values = []
+        for region in ("boundary", "interior"):
+            if mode is None:
+                mean = np.mean([r[metric] for r in records if r["region"] == region])
+            else:
+                field = "edge" if region == "boundary" else region
+                mean = vals(rows, "r50", mode, field).mean()
+            values.append(ru(mean))
+        zones.append(" & ".join([label, *values]) + r"\\")
+    zones.extend([r"\bottomrule", r"\end{tabular}", r"\end{table}"])
+    (root / "sections/zone-table.tex").write_text(
+        "\n".join(zones) + "\n", encoding="utf-8"
+    )
+
     lines = [
         r"\begin{table*}[t]",
-        r"\centering\small\setlength{\tabcolsep}{4pt}",
-        r"\caption{Средний mIoU (\%) на проверочных кадрах GTA5 и Cityscapes. В столбцах $\Delta$ указана средняя парная разность с обучением только на GTA5 для той же сети (п.~п.). Для ResNet-50 отдельно приведены стандартное отклонение разностей (SD, п.~п.) и число пар с улучшением. Разности рассчитаны до округления.}",
+        r"\centering\small\setlength{\tabcolsep}{4.7pt}",
+        r"\caption{Средний mIoU (\%) на проверочных кадрах GTA5 и Cityscapes. В столбцах $\Delta$ указана средняя парная разность с обучением только на GTA5 для той же сети (п.~п.). Для ResNet-50 отдельно приведены стандартное отклонение разностей (SD, п.~п.) и число пар с улучшением. Время второго этапа указано в секундах. Разности рассчитаны до округления.}",
         r"\label{tab:adaptmain}",
-        r"\begin{tabularx}{\textwidth}{@{}Xrrrrrrr@{}}",
+        r"\begin{tabular}{@{}lrrrrrrrr@{}}",
         r"\toprule",
-        r" & \multicolumn{5}{c}{ResNet-50, пять инициализаций} & \multicolumn{2}{c}{ResNet-34, три}\\",
-        r"\cmidrule(lr){2-6}\cmidrule(lr){7-8}",
-        r"Обучение & GTA5 & Cityscapes & $\Delta$ & SD & Улучшений & Cityscapes & $\Delta$\\",
+        r" & \multicolumn{6}{c}{ResNet-50, пять инициализаций} & \multicolumn{2}{c}{ResNet-34, три}\\",
+        r"\cmidrule(lr){2-7}\cmidrule(lr){8-9}",
+        r"Обучение & GTA5 & Cityscapes & $\Delta$ & SD & Улучшений & Время & Cityscapes & $\Delta$\\",
         r"\midrule",
     ]
     for mode, label in zip(MODES, LABELS):
@@ -307,10 +342,11 @@ def run(folder, root):
                     [
                         "---" if mode == "source" else ru(delta.std(ddof=1)),
                         "---" if mode == "source" else f"{(delta > 0).sum()} из 5",
+                        ru(vals(rows, enc, mode, "seconds").mean()),
                     ]
                 )
         lines.append(" & ".join(columns) + r"\\")
-    lines.extend([r"\bottomrule", r"\end{tabularx}", r"\end{table*}"])
+    lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table*}"])
     (root / "sections/adaptation-table.tex").write_text(
         "\n".join(lines) + "\n", encoding="utf-8"
     )

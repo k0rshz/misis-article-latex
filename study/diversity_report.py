@@ -350,18 +350,18 @@ def make_table(data, sections):
 
     table = [
         r"\begin{table*}[t]",
-        r"\centering\small\setlength{\tabcolsep}{4pt}",
+        r"\centering\small\setlength{\tabcolsep}{5pt}",
         r"\caption{Проверка состава и размера выборки. Средний mIoU по пяти запускам ResNet-50, \%. Последние два столбца показывают, сколько п.~п. даёт поклассовый отбор относительно указанной базы. Прочерк означает, что вариант не запускался.}",
         r"\label{tab:sample}",
-        r"\begin{tabularx}{\textwidth}{@{}Xrrrrrr@{}}",
+        r"\begin{tabular}{@{}lrrrrrr@{}}",
         r"\toprule",
-        r"Источник и проверка & Только GTA5 & CORAL & Общий & Поклассовый & К GTA5 & К общему\\",
+        r"Обучение и проверка & Только GTA5 & Ковариации & Общий & Поклассовый & К GTA5 & К общему\\",
         r"\midrule",
     ]
     labels = {
-        "original": r"A, 1\,792, Cityscapes val",
-        "independent": r"B, 1\,792, Cityscapes val",
-        "expanded": r"A+B, 3\,584, Cityscapes val",
+        "original": r"A, 1\,792, валидация",
+        "independent": r"B, 1\,792, валидация",
+        "expanded": r"A+B, 3\,584, валидация",
         "geography": r"A, 1\,792, новые города ($n=437$)",
     }
     for protocol in PROTOCOLS:
@@ -380,7 +380,7 @@ def make_table(data, sections):
             for k in ("delta_source", "delta_global")
         ]
         table.append(" & ".join([label, *values, *diffs]) + r"\\")
-    table.extend([r"\bottomrule", r"\end{tabularx}", r"\end{table*}"])
+    table.extend([r"\bottomrule", r"\end{tabular}", r"\end{table*}"])
     (sections / "diversity-table.tex").write_text(
         "\n".join(table) + "\n", encoding="utf-8"
     )
