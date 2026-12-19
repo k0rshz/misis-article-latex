@@ -95,11 +95,11 @@ def quota_report(folder, root):
     lines = [
         r"\begin{table}[!ht]",
         r"\centering\small\setlength{\tabcolsep}{3pt}",
-        r"\caption{Два правила отбора половины доступного фона. Средний mIoU и средний IoU пяти редких классов в процентах. Последний столбец показывает число редких псевдометок на миллион принятых.}",
+        r"\caption{Два правила отбора половины доступного фона. Среднее перекрытие масок по всем классам ($Q$) и по пяти редким классам в процентах. Последний столбец показывает число редких псевдометок на миллион принятых.}",
         r"\label{tab:quota}",
         r"\begin{tabular}{@{}lrrr@{}}",
         r"\toprule",
-        r"Отбор & mIoU & IoU редких & Редких на 1 млн\\",
+        r"Отбор & $Q$ & По редким & Редких на 1 млн\\",
         r"\midrule",
     ]
     for mode, label in ((a, "Общий"), (b, "Поклассовый")):
@@ -283,7 +283,7 @@ def run(folder, root):
     zones = [
         r"\begin{table}[!ht]",
         r"\centering\small\setlength{\tabcolsep}{4pt}",
-        r"\caption{Оценка на 500 фотографиях Cityscapes, \%. Первые две строки характеризуют начального учителя при пороге 0,90. Далее приведён mIoU моделей после обучения и доли изменений при смешивании относительно базы. Все значения усреднены по пяти запускам ResNet-50.}",
+        r"\caption{Оценка на 500 фотографиях Cityscapes, \%. Первые две строки характеризуют начального учителя при пороге 0,90. Далее приведены показатель $Q$ после обучения и доли изменений при смешивании относительно базы. Результаты усреднены по пяти запускам основной сети.}",
         r"\label{tab:zones}",
         r"\begin{tabular}{@{}lrr@{}}",
         r"\toprule",
@@ -318,13 +318,13 @@ def run(folder, root):
     lines = [
         r"\begin{table*}[t]",
         r"\centering\small\setlength{\tabcolsep}{4.7pt}",
-        r"\caption{Средний mIoU (\%) на проверочных кадрах GTA5 и Cityscapes. В столбцах $\Delta$ указана средняя парная разность с обучением только на GTA5 для той же сети (п.~п.). Для ResNet-50 отдельно приведены стандартное отклонение разностей (SD, п.~п.) и число пар с улучшением. Время второго этапа указано в секундах. Разности рассчитаны до округления.}",
+        r"\caption{Средний коэффициент перекрытия по классам (\%) на проверочных кадрах GTA5 и Cityscapes. В столбцах $\Delta$ указана средняя парная разность с обучением только на GTA5 для той же сети (п.~п.). Для основной сети отдельно приведены стандартное отклонение разностей ($s_\Delta$, п.~п.) и число пар с улучшением. Время второго этапа указано в секундах. Разности рассчитаны до округления.}",
         r"\label{tab:adaptmain}",
         r"\begin{tabular}{@{}lrrrrrrrr@{}}",
         r"\toprule",
-        r" & \multicolumn{6}{c}{ResNet-50, пять инициализаций} & \multicolumn{2}{c}{ResNet-34, три}\\",
+        r" & \multicolumn{6}{c}{Основная сеть, пять запусков} & \multicolumn{2}{c}{Компактная, три}\\",
         r"\cmidrule(lr){2-7}\cmidrule(lr){8-9}",
-        r"Обучение & GTA5 & Cityscapes & $\Delta$ & SD & Улучшений & Время & Cityscapes & $\Delta$\\",
+        r"Обучение & GTA5 & Cityscapes & $\Delta$ & $s_\Delta$ & Улучшений & Время & Cityscapes & $\Delta$\\",
         r"\midrule",
     ]
     for mode, label in zip(MODES, LABELS):
@@ -388,7 +388,7 @@ def run(folder, root):
         )
     ]
     fig.legend(handles=handles, loc="upper center", ncol=2, frameon=False, fontsize=9)
-    fig.supxlabel("Разность с исходной моделью, п. п. IoU", fontsize=10)
+    fig.supxlabel("Изменение перекрытия масок, п. п.", fontsize=10)
     fig.tight_layout(rect=(0, 0.025, 1, 0.94))
     fig.savefig(root / "figures/adaptation-classes.png", dpi=250, bbox_inches="tight")
     with plt.rc_context({"pdf.fonttype": 42}):

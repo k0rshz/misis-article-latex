@@ -66,6 +66,17 @@ def main():
             )
             for region, title, values, support in regions:
                 labels = [label(row) for row in values.T]
+                if region == "all":
+                    wins = (values > 0).sum(axis=0)
+                    histogram = np.bincount(wins, minlength=len(values) + 1)
+                    assert histogram.sum() == len(scenes)
+                    print(baseline, method, "frames with 0 to 5 wins:", histogram)
+                    for city in sorted({s.split("_")[0] for s in scenes}):
+                        group = [
+                            i for i, s in enumerate(scenes) if s.startswith(city + "_")
+                        ]
+                        idx = group[len(group) // 2]
+                        print(scenes[idx], "paired changes:", values[:, idx])
                 for scene, pixels, row, tag in zip(
                     scenes, support, values.T, labels, strict=True
                 ):

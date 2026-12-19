@@ -325,7 +325,7 @@ def plot_cities(runs, path):
     ax.grid(axis="x", alpha=0.2)
     ax.set_xticks([-2.5, 0, 2.5, 5, 7.5], ["−2,5", "0", "2,5", "5", "7,5"])
     ax.set_yticks(ticks, labels, fontsize=9)
-    ax.set_xlabel("Поклассовый отбор минус общий, п. п. mIoU", fontsize=9)
+    ax.set_xlabel("Изменение среднего перекрытия, п. п.", fontsize=9)
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.tick_params(length=0)
     fig.tight_layout()
@@ -351,7 +351,7 @@ def make_table(data, sections):
     table = [
         r"\begin{table*}[t]",
         r"\centering\small\setlength{\tabcolsep}{5pt}",
-        r"\caption{Проверка состава и размера выборки. Средний mIoU по пяти запускам ResNet-50, \%. Последние два столбца показывают, сколько п.~п. даёт поклассовый отбор относительно указанной базы. Прочерк означает, что вариант не запускался.}",
+        r"\caption{Проверка состава и размера выборки. Среднее значение $Q$ по пяти запускам основной сети, \%. Последние два столбца показывают, сколько п.~п. даёт поклассовый отбор относительно указанной базы. Прочерк означает, что вариант не запускался.}",
         r"\label{tab:sample}",
         r"\begin{tabular}{@{}lrrrrrr@{}}",
         r"\toprule",
@@ -361,7 +361,7 @@ def make_table(data, sections):
     labels = {
         "original": r"A, 1\,792, валидация",
         "independent": r"B, 1\,792, валидация",
-        "expanded": r"A+B, 3\,584, валидация",
+        "expanded": r"A и B, 3\,584, валидация",
         "geography": r"A, 1\,792, новые города ($n=437$)",
     }
     for protocol in PROTOCOLS:
